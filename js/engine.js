@@ -19,9 +19,7 @@ export function mulberry32(a) {
 
 export const DEFAULT_PARAMS = {
   complexity: 3,          // target panel count (2..6)
-  bandWidth: 26,          // band thickness in canvas units
-  gutter: 22,             // black line between panels
-  border: 30,             // outer black frame
+  bandWidth: 26,          // band thickness — also drives gutter + border (all equal)
   palette: "classic",
   diagonalChance: 0.35,   // 0..1 chance a cut is diagonal (triangular panels)
   weights: { straight: 1, arc: 1, concentric: 1 }, // relative mode likelihood
@@ -130,7 +128,10 @@ export function generate(seed, params = {}) {
   const p = { ...DEFAULT_PARAMS, ...params, weights: { ...DEFAULT_PARAMS.weights, ...(params.weights || {}) } };
   const rng = mulberry32(seed >>> 0);
 
-  const B = p.border;
+  // gutter + border are tied to band width. The gutter is stroked (gutter/2 lands
+  // outside each panel), so an inset of bw/2 makes the visible border == bw == gutter.
+  const bw = p.bandWidth;
+  const B = bw / 2;
   const square = [[B, B], [CANVAS - B, B], [CANVAS - B, CANVAS - B], [B, CANVAS - B]];
   const target = Math.max(1, Math.min(6, Math.round(p.complexity)));
 
@@ -152,8 +153,8 @@ export function generate(seed, params = {}) {
     seed: seed >>> 0,
     canvas: CANVAS,
     border: B,
-    gutter: p.gutter,
-    bandWidth: p.bandWidth,
+    gutter: bw,
+    bandWidth: bw,
     palette: p.palette,
     params: p,
     panels,

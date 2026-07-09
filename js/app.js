@@ -66,8 +66,6 @@ function syncControls() {
   const set = (id, v) => { $(id).value = v; const lbl = $(id + "-v"); if (lbl) lbl.textContent = v; };
   set("complexity", p.complexity);
   set("bandWidth", p.bandWidth);
-  set("gutter", p.gutter);
-  set("border", p.border);
   { const v = Math.round(p.diagonalChance * 100); $("diagonal").value = v; $("diagonal-v").textContent = v + "%"; }
   paletteSel.value = p.palette;
   set("w-straight", p.weights.straight);
@@ -83,8 +81,6 @@ function bindRange(id, apply) {
 }
 bindRange("complexity", (v) => (state.params.complexity = v));
 bindRange("bandWidth", (v) => (state.params.bandWidth = v));
-bindRange("gutter", (v) => (state.params.gutter = v));
-bindRange("border", (v) => (state.params.border = v));
 bindRange("diagonal", (v) => (state.params.diagonalChance = v / 100));
 bindRange("w-straight", (v) => (state.params.weights.straight = v));
 bindRange("w-arc", (v) => (state.params.weights.arc = v));
@@ -108,8 +104,6 @@ $("surprise").addEventListener("click", () => {
   state.params = {
     complexity: RI(2, 4),
     bandWidth: RI(16, 40),
-    gutter: RI(14, 30),
-    border: RI(20, 40),
     diagonalChance: R(0.15, 0.6),
     palette: PALETTE_KEYS[RI(0, PALETTE_KEYS.length - 1)],
     weights: { straight: RI(1, 3), arc: RI(0, 3), concentric: RI(0, 3) },
