@@ -3,6 +3,7 @@
 // Panels are convex POLYGONS, split by axis-aligned OR diagonal guillotine cuts.
 
 import { polyArea, polyBBox, centroid, clipHalf } from "./geom.js";
+import { paletteColors } from "./palettes.js";
 
 export const CANVAS = 1000; // working unit square
 
@@ -97,16 +98,32 @@ function radialAnchor(rng, poly, mode) {
   return pick(rng, [...poly, ...mids, centroid(poly)]);
 }
 
-function assignField(rng, poly, weights, paletteLen) {
+function assignField(rng, poly, weights) {
   const mode = weightedMode(rng, weights);
-  const phase = Math.floor(rng() * paletteLen);
-  const field = { mode, phase };
+  const field = { mode };
   if (mode === "straight") {
     field.orient = pick(rng, ["h", "v", "d1", "d2"]); // d1 = "/", d2 = "\"
   } else {
     field.anchor = radialAnchor(rng, poly, mode);
   }
   return field;
+}
+
+// A sequence of palette indices with NO two adjacent the same. LeWitt mixes the
+// colour order rather than repeating a fixed rainbow cycle, but never abuts a
+// colour with itself — this reproduces that.
+function noRepeatSeq(rng, palLen, len) {
+  const seq = [];
+  let prev = -1;
+  for (let i = 0; i < len; i++) {
+    let c;
+    if (palLen <= 1) c = 0;
+    else if (prev < 0) c = Math.floor(rng() * palLen);
+    else { c = Math.floor(rng() * (palLen - 1)); if (c >= prev) c++; } // pick any != prev
+    seq.push(c);
+    prev = c;
+  }
+  return seq;
 }
 
 export function generate(seed, params = {}) {
@@ -116,10 +133,20 @@ export function generate(seed, params = {}) {
   const B = p.border;
   const square = [[B, B], [CANVAS - B, B], [CANVAS - B, CANVAS - B], [B, CANVAS - B]];
   const target = Math.max(1, Math.min(6, Math.round(p.complexity)));
-  const paletteLen = 6;
 
   const polys = subdivide(rng, square, target, p.diagonalChance);
-  const panels = polys.map((poly) => ({ poly, ...assignField(rng, poly, p.weights, paletteLen) }));
+  const panels = polys.map((poly) => ({ poly, ...assignField(rng, poly, p.weights) }));
+
+  // Colours in a second pass with an INDEPENDENT per-panel RNG, so band width or
+  // palette changes only alter stripe colours — they never reshuffle the layout.
+  // Each panel gets its own mixed, no-adjacent-repeat sequence.
+  const palLen = paletteColors(p.palette).length;
+  panels.forEach((panel, i) => {
+    const bb = polyBBox(panel.poly);
+    const need = Math.ceil(Math.hypot(bb.w, bb.h) / p.bandWidth) + 8;
+    const crng = mulberry32((seed + (i + 1) * 0x9e3779b1) >>> 0);
+    panel.colors = noRepeatSeq(crng, palLen, need); // array of palette indices
+  });
 
   return {
     seed: seed >>> 0,

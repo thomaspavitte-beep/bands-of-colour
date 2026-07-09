@@ -14,29 +14,28 @@ function pointsAttr(poly) {
 }
 
 // Parallel stripes covering a span x span square centred at (cx,cy), rotated `deg`.
-function straightBands(cx, cy, span, bw, deg, phase, colors) {
-  const n = colors.length;
+// `seq` = per-panel palette-index sequence (mixed, no two adjacent alike).
+function straightBands(cx, cy, span, bw, deg, seq, colors) {
   const half = span / 2;
   const count = Math.ceil(span / bw) + 2;
   const start = -Math.ceil(count / 2);
   let out = `<g transform="translate(${esc(cx)},${esc(cy)}) rotate(${deg})">`;
   for (let k = 0; k < count; k++) {
     const y = (start + k) * bw;
-    const color = colors[((phase + k) % n + n) % n];
+    const color = colors[seq[k % seq.length]];
     out += `<rect class="band" x="${esc(-half)}" y="${esc(y)}" width="${esc(span)}" height="${esc(bw)}" fill="${color}"/>`;
   }
   return out + "</g>";
 }
 
 // Concentric filled discs from largest to smallest (annuli show through).
-function radialBands(ax, ay, maxR, bw, phase, colors) {
-  const n = colors.length;
+function radialBands(ax, ay, maxR, bw, seq, colors) {
   const rings = Math.ceil(maxR / bw) + 1;
   let out = "";
   for (let i = 0; i < rings; i++) {
     const r = maxR - i * bw;
     if (r <= 0) break;
-    const color = colors[((phase + i) % n + n) % n];
+    const color = colors[seq[i % seq.length]];
     out += `<circle class="band" cx="${esc(ax)}" cy="${esc(ay)}" r="${esc(r)}" fill="${color}"/>`;
   }
   return out;
@@ -62,11 +61,11 @@ export function renderSVG(comp) {
     if (panel.mode === "straight") {
       const [cx, cy] = centroid(poly);
       const span = Math.hypot(bb.w, bb.h) + bw * 2;
-      field = straightBands(cx, cy, span, bw, ANGLE[panel.orient] ?? 0, panel.phase, colors);
+      field = straightBands(cx, cy, span, bw, ANGLE[panel.orient] ?? 0, panel.colors, colors);
     } else {
       const [ax, ay] = panel.anchor;
       const maxR = Math.max(...poly.map(([x, y]) => Math.hypot(x - ax, y - ay))) + bw;
-      field = radialBands(ax, ay, maxR, bw, panel.phase, colors);
+      field = radialBands(ax, ay, maxR, bw, panel.colors, colors);
     }
 
     body += `<g clip-path="url(#${clipId})">${field}</g>`;
